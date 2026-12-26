@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Snake Game</title>
+<style>
+  body { background: #222; color: #fff; text-align: center; font-family: sans-serif; }
+  canvas { background: #000; display: block; margin: 20px auto; border: 2px solid #555; }
+</style>
+</head>
+<body>
+<h1>Snake Game</h1>
+<p>Use Arrow Keys to play. Click Restart to restart.</p>
+<p>Score: <span id="score">0</span></p>
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<button id="restartBtn" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">Restart</button>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const restartBtn = document.getElementById('restartBtn');
+
+const gridSize = 20;
+const tileCount = canvas.width / gridSize;
+
+let snake = [];
+let food = {x: 0, y: 0};
+let dx = gridSize;
+let dy = 0;
+let score = 0;
+let isGameOver = false;
+let gameInterval = null;
+let changingDirection = false;
+
+function initGame() {
+  snake = [
+    {x: 160, y: 200},
+    {x: 140, y: 200},
+    {x: 120, y: 200}
+  ];
+  dx = gridSize;
+  dy = 0;
+  score = 0;
+  scoreEl.innerText = score;
+  isGameOver = false;
+  changingDirection = false;
+  spawnFood();
+  if (gameInterval) clearInterval(gameInterval);
+  gameInterval = setInterval(gameLoop, 100);
+}
+
+function spawnFood() {
+  food.x = Math.floor(Math.random() * tileCount) * gridSize;
+  food.y = Math.floor(Math.random() * tileCount) * gridSize;
+  snake.forEach(part => {
+    if (part.x === food.x && part.y === food.y) {
+      spawnFood();
+    }
+  });
+}
+
+function gameLoop() {
+  if (isGameOver) return;
+  changingDirection = false;
+  update();
+  draw();
+}
+
+function update() {
+  const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+
+  if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height || collision(head, snake)) {
+    isGameOver = true;
+    clearInterval(gameInterval);
+    alert('Game Over! Your score: ' + score);
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    score++;
+    scoreEl.innerText = score;
+    spawnFood();
+  } else {
+    snake.pop();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw food
+  ctx.fillStyle = 'red';
+  ctx.fillRect(food.x, food.y, gridSize, gridSize);
+
+  // Draw snake
+  ctx.fillStyle = 'lime';
+  for (let i = 0; i < snake.length; i++) {
+    ctx.fillRect(snake[i].x, snake[i].y, gridSize, gridSize);
+  }
+}
+
+function collision(head, array) {
+  for (let i = 0; i < array.length; i++) {
+    if (head.x === array[i].x && head.y === array[i].y) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Event listeners for arrow keys
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' && dx !== gridSize) {
+    dx = -gridSize;
+    dy = 0;
+  } else if (e.key === 'ArrowUp' && dy !== gridSize) {
+    dx = 0;
+    dy = -gridSize;
+  } else if (e.key === 'ArrowRight' && dx !== -gridSize) {
+    dx = gridSize;
+    dy = 0;
+  } else if (e.key === 'ArrowDown' && dy !== -gridSize) {
+    dx = 0;
+    dy = gridSize;
+  }
+});
+
+// Restart game on button click
+restartBtn.addEventListener('click', initGame);
+
+// Start game
+initGame();
+</script>
+</body>
+</html>
