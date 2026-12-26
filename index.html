@@ -2,18 +2,22 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Snake Game</title>
 <style>
-  body { background: #222; color: #fff; text-align: center; font-family: sans-serif; }
-  canvas { background: #000; display: block; margin: 20px auto; border: 2px solid #555; }
+  body { background: #222; color: #fff; text-align: center; font-family: sans-serif; margin: 0; padding: 10px; box-sizing: border-box; }
+  h1 { font-size: 1.5rem; margin: 5px 0; }
+  p { font-size: 0.9rem; margin: 5px 0; }
+  canvas { background: #000; display: block; margin: 10px auto; border: 2px solid #555; max-width: 100%; height: auto; touch-action: none; }
+  #restartBtn { padding: 10px 20px; font-size: 16px; cursor: pointer; }
 </style>
 </head>
 <body>
 <h1>Snake Game</h1>
-<p>Use Arrow Keys to play. Click Restart to restart.</p>
+<p>Use Arrow Keys or Swipe to play. Click Restart to restart.</p>
 <p>Score: <span id="score">0</span></p>
 <canvas id="gameCanvas" width="400" height="400"></canvas>
-<button id="restartBtn" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">Restart</button>
+<button id="restartBtn">Restart</button>
 
 <script>
 const canvas = document.getElementById('gameCanvas');
@@ -127,6 +131,53 @@ document.addEventListener('keydown', (e) => {
     dy = gridSize;
   }
 });
+
+// Touch / Swipe controls
+let touchStartX = 0;
+let touchStartY = 0;
+
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }
+}, {passive: true});
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+}, {passive: false});
+
+canvas.addEventListener('touchend', (e) => {
+  if (!touchStartX || !touchStartY) return;
+  let touchEndX = e.changedTouches[0].clientX;
+  let touchEndY = e.changedTouches[0].clientY;
+
+  let diffX = touchEndX - touchStartX;
+  let diffY = touchEndY - touchStartY;
+
+  if (Math.abs(diffX) > Math.abs(diffY)) {
+    // Horizontal swipe
+    if (diffX > 0 && dx !== -gridSize) {
+      dx = gridSize;
+      dy = 0;
+    } else if (diffX < 0 && dx !== gridSize) {
+      dx = -gridSize;
+      dy = 0;
+    }
+  } else {
+    // Vertical swipe
+    if (diffY > 0 && dy !== -gridSize) {
+      dx = 0;
+      dy = gridSize;
+    } else if (diffY < 0 && dy !== gridSize) {
+      dx = 0;
+      dy = -gridSize;
+    }
+  }
+
+  touchStartX = 0;
+  touchStartY = 0;
+}, {passive: true});
 
 // Restart game on button click
 restartBtn.addEventListener('click', initGame);
